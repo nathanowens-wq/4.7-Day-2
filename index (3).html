@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Nathan Owens">
+<title>Section 4.7 Day 2 | Nathan Owens</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #172b2a;
+    background: #f3f6f1;
+    --green: #15594b;
+    --line: #cbd8d2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { background: #153c35; color: white; padding: 2.1rem 1rem 2.65rem; }
+  .wrap, main { width: min(100%, 46rem); margin-inline: auto; }
+  h1 { margin: .2rem 0 .35rem; font-size: clamp(1.8rem, 7vw, 2.7rem); line-height: 1.1; }
+  header p { margin: 0; color: #d3e7de; }
+  main { position: relative; margin-top: -1rem; padding: 0 1rem 3rem; }
+  .card { background: white; border: 1px solid var(--line); border-radius: 1rem; padding: clamp(1rem, 4vw, 2rem); }
+  .progress-label { font-weight: 650; font-size: .9rem; }
+  progress { width: 100%; height: .65rem; display: block; margin: .45rem 0 1.5rem; accent-color: var(--green); }
+  h2 { margin: 0 0 .55rem; }
+  h3 { margin: 0 0 .5rem; }
+  p { line-height: 1.5; }
+  .given { padding: .65rem .85rem; background: #eaf4ee; border-radius: .5rem; margin: .75rem 0 1.25rem; font-size: 1.2rem; font-weight: 700; }
+  .step { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
+  .step p { margin: .35rem 0 .75rem; }
+  .formula { font: 1.35rem Georgia, serif; display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; padding: .35rem 0 .8rem; }
+  .fraction { display: inline-grid; text-align: center; vertical-align: middle; }
+  .fraction > span { padding: .26rem .4rem; }
+  .fraction > span:first-child { border-bottom: 2px solid currentColor; }
+  .coords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 23rem; }
+  label { display: block; font-weight: 650; }
+  input { min-height: 2.65rem; width: 100%; border: 1px solid #718780; border-radius: .4rem; padding: .5rem .55rem; font: 1rem system-ui, sans-serif; color: inherit; background: #fff; }
+  label input { display: block; margin-top: .25rem; }
+  .short { width: 4.8rem; text-align: center; }
+  .equation { max-width: 24rem; }
+  input[aria-invalid="true"] { border: 2px solid #a12f29; }
+  :focus-visible { outline: 3px solid #286dcc; outline-offset: 3px; }
+  button, .button-link { border: 0; border-radius: .45rem; background: var(--green); color: white; padding: .65rem 1rem; min-height: 2.75rem; font: inherit; font-weight: 700; cursor: pointer; }
+  .button-link { display: inline-flex; align-items: center; text-decoration: none; }
+  button:hover, .button-link:hover { background: #104638; }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
+  .feedback { color: #943027; font-weight: 650; }
+  .work:empty { display: none; }
+  .work { margin: 0; padding-left: 1.25rem; color: #36584e; }
+  .work li { margin: .3rem 0; overflow-wrap: anywhere; }
+  .note { color: #456058; font-size: .9rem; }
+  .secondary { background: #eaf4ee; color: #17483b; }
+  .secondary:hover { background: #d9ece0; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p>Nathan Owens · Homework</p>
+  <h1>Section 4.7 Day 2</h1>
+  <p>Writing equations of lines</p>
+</div></header>
+<main><section class="card" id="activity" aria-label="Homework activity"></section></main>
+<noscript>This activity requires JavaScript to check your work.</noscript>
+<script>
+"use strict";
+
+const questions = [
+  { points: [[-1, -1], [1, 5]] },
+  { points: [[2, 4], [3, 6]] },
+  { points: [[-2, 3], [2, 7]] },
+  { points: [[4, 1], [8, 2]] },
+  { points: [[-9, 5], [-3, 3]] },
+  { points: [[1, 2], [-2, -1]] },
+  { points: [[-3, 7], [1, -1]] },
+  { points: [[2, -1], [6, 5]] },
+  { points: [[-4, 3], [2, 0]] },
+  { point: [-1, -3], slope: "2" },
+  { point: [1, -1], slope: "-7" },
+  { point: [-5, -2], slope: "-2" },
+  { point: [2, 5], slope: "6" },
+  { point: [0, 10], slope: "3" },
+  { point: [8, 9], slope: "-9" },
+  { point: [-3, 2], slope: "4" },
+  { point: [6, -1], slope: "-1/2" },
+  { point: [-4, 1], slope: "3/2" },
+];
+
+const submissionForm = "https://docs.google.com/forms/d/e/1FAIpQLSdbETn6rxhl2HBQ-XwNAxPoJB18Cv_NmZ3UEXRbLaF8IuB_Aw/viewform";
+const storageKey = "nathanowens-4.7-day-2-v1";
+const activity = document.getElementById("activity");
+let state = { index: 0, history: [], started: false };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved && Number.isInteger(saved.index) && saved.index >= 0 &&
+      saved.index <= questions.length && Array.isArray(saved.history) &&
+      saved.history.length <= (questions[saved.index]?.points ? 5 : 3)) {
+    state = saved;
+  }
+} catch {
+  canSave = false;
+}
+
+function save() {
+  if (!canSave) return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    canSave = false;
+  }
+}
+
+function clean(value) {
+  return value.toLowerCase().replace(/[\s−–×·÷]/g, symbol =>
+    ({ "−": "-", "–": "-", "×": "*", "·": "*", "÷": "/" })[symbol] ?? "");
+}
+
+function number(value) {
+  const parts = withoutOuterParens(clean(value)).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:\/([+-]?\d+))?$/);
+  return parts ? Number(parts[1]) / (parts[2] === undefined ? 1 : Number(parts[2])) : NaN;
+}
+
+function same(a, b) {
+  return Number.isFinite(a) && Math.abs(a - b) < 1e-10;
+}
+
+function withoutOuterParens(value) {
+  while (value.startsWith("(") && value.endsWith(")")) {
+    let depth = 1;
+    let index = 1;
+    for (; index < value.length && depth > 0; index += 1) {
+      if (value[index] === "(") depth += 1;
+      if (value[index] === ")") depth -= 1;
+    }
+    if (index !== value.length || depth !== 0) break;
+    value = value.slice(1, -1);
+  }
+  return value;
+}
+
+function coefficient(value) {
+  if (value === "" || value === "+") return 1;
+  if (value === "-") return -1;
+  const factor = value.replace(/\*$/, "");
+  if (/^[+-]?\(/.test(factor)) {
+    const sign = factor[0] === "-" ? -1 : 1;
+    return sign * number(factor.replace(/^[+-]/, ""));
+  }
+  return number(factor);
+}
+
+function offset(value) {
+  if (!value) return 0;
+  return (value[0] === "-" ? -1 : 1) * number(withoutOuterParens(value.slice(1)));
+}
+
+function checkPointSlope(value, m, x, y) {
+  const equation = clean(value).split("=");
+  if (equation.length !== 2) return false;
+  const left = withoutOuterParens(equation[0]).match(/^y([+-].+)?$/);
+  const right = equation[1].match(/^(.*?)\(x([+-].+)?\)$/);
+  if (!left || !right) return false;
+  return same(offset(left[1]), -y) && same(coefficient(right[1]), m) &&
+    same(offset(right[2]), -x);
+}
+
+function checkSlopeIntercept(value, m, b) {
+  const match = clean(value).match(/^y=(.*?)x([+-].+)?$/);
+  return !!match && same(coefficient(match[1]), m) &&
+    same(offset(match[2]), b);
+}
+
+const pointLabel = ([x, y]) => `(${x}, ${y})`;
+const numericInput = (name, label) =>
+  `<input class="short" name="${name}" aria-label="${label}" autocomplete="off" spellcheck="false" maxlength="24">`;
+const fraction = (top, bottom) =>
+  `<span class="fraction"><span>${top}</span><span>${bottom}</span></span>`;
+
+function equationInput(name, label) {
+  return `<label class="equation">${label}
+    <input name="${name}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100">
+  </label>`;
+}
+
+function stepsFor(question) {
+  const [first, second] = question.points ?? [question.point];
+  const [x, y] = first;
+  const [x2, y2] = second ?? [];
+  const m = second ? (y2 - y) / (x2 - x) : number(question.slope);
+  const b = y - m * x;
+  const steps = [{
+    title: "Label the coordinates",
+    prompt: second
+      ? "Use the first listed point as point 1 and the second listed point as point 2."
+      : "Use the given point as point 1.",
+    markup: `<div class="coords">
+      <label>x<sub>1</sub>${numericInput("x1", "x sub 1")}</label>
+      <label>y<sub>1</sub>${numericInput("y1", "y sub 1")}</label>
+      ${second ? `<label>x<sub>2</sub>${numericInput("x2", "x sub 2")}</label>
+      <label>y<sub>2</sub>${numericInput("y2", "y sub 2")}</label>` : ""}
+    </div>`,
+    check: values => (second ? [x, y, x2, y2] : [x, y]).map((n, i) => same(number(values[i]), n)),
+    hint: "The x-coordinate comes first in each ordered pair.",
+    summary: () => second ? `Point 1: ${pointLabel(first)} · Point 2: ${pointLabel(second)}` : `Point 1: ${pointLabel(first)}`,
+  }];
+
+  if (second) {
+    steps.push({
+      title: "Substitute into the slope formula",
+      prompt: "Enter each coordinate, including its sign, before subtracting.",
+      markup: `<div class="formula">
+        <span><i>m</i> =</span>
+        ${fraction("y<sub>2</sub> − y<sub>1</sub>", "x<sub>2</sub> − x<sub>1</sub>")}
+        <span>=</span>
+        ${fraction(
+          numericInput("top-left", "Numerator: y sub 2") + " − " + numericInput("top-right", "Numerator: y sub 1"),
+          numericInput("bottom-left", "Denominator: x sub 2") + " − " + numericInput("bottom-right", "Denominator: x sub 1")
+        )}
+      </div>`,
+      check: values => [y2, y, x2, x].map((n, i) => same(number(values[i]), n)),
+      hint: "Subtract the y-values on top and the x-values on the bottom. Use point 2 minus point 1 in both rows.",
+      summary: () => `Slope setup: (${y2} − (${y})) / (${x2} − (${x}))`,
+    }, {
+      title: "Find the slope",
+      prompt: "Evaluate the fraction. Enter an integer, a fraction, or an exact decimal.",
+      markup: `<div class="formula"><span><i>m</i> =</span>${numericInput("slope", "Slope m")}</div>`,
+      check: ([value]) => [same(number(value), m)],
+      hint: "Subtract in the numerator and denominator first, then divide. For a repeating decimal, use a fraction.",
+      summary: ([value]) => `m = ${value}`,
+    });
+  }
+
+  steps.push({
+    title: "Write the point-slope equation",
+    prompt: "Use the slope and point 1. Type the full equation. Use / for a fraction.",
+    markup: `<div class="formula"><span>y − y<sub>1</sub> = m(x − x<sub>1</sub>)</span></div>
+      ${equationInput("point-slope", "Point-slope equation")}`,
+    check: ([value]) => [checkPointSlope(value, m, x, y)],
+    hint: "Check the slope and both coordinates from point 1. Subtracting a negative coordinate becomes addition.",
+    summary: values => values[0],
+  }, {
+    title: "Write the slope-intercept equation",
+    prompt: "Distribute the slope, then isolate y. Type the full equation in the form y = mx + b.",
+    markup: equationInput("slope-intercept", "Slope-intercept equation"),
+    check: ([value]) => [checkSlopeIntercept(value, m, b)],
+    hint: "Multiply the slope by both terms inside the parentheses, then move the constant on the left to the right.",
+    summary: values => values[0],
+  });
+  return steps;
+}
+
+function render(moveFocus = false) {
+  if (!state.started) {
+    activity.innerHTML = `<h2>Start homework</h2>
+      <p>Work through ${questions.length} questions, one at a time. Check each step to unlock the next one.</p>
+      <button type="button" id="start">Start activity</button>
+      <p class="note">${canSave ? "Checked steps save on this browser and device." : "Keep this page open to preserve your progress."}</p>`;
+    document.getElementById("start").addEventListener("click", () => {
+      state.started = true;
+      save();
+      render(true);
+    });
+    return;
+  }
+
+  const progress = `<div class="progress-label">${state.index} of ${questions.length} complete</div>
+    <progress value="${state.index}" max="${questions.length}" aria-label="Questions completed"></progress>`;
+  if (state.index === questions.length) {
+    activity.innerHTML = `${progress}<h2 tabindex="-1">Submit your homework</h2>
+      <p>You answered all ${questions.length} questions correctly. Fill out the Google Form and click Submit to finish.</p>
+      <div class="actions">
+        <a class="button-link" href="${submissionForm}">Open Google Form</a>
+        <button class="secondary" type="button" id="restart">Start over</button>
+      </div>`;
+    document.getElementById("restart").addEventListener("click", () => {
+      state = { index: 0, history: [], started: true };
+      save();
+      render(true);
+    });
+    if (moveFocus) activity.querySelector("h2").focus();
+    return;
+  }
+
+  const question = questions[state.index];
+  const steps = stepsFor(question);
+  const step = steps[state.history.length];
+  const given = question.points
+    ? question.points.map(pointLabel).join(" and ")
+    : `m = ${question.slope} and ${pointLabel(question.point)}`;
+  activity.innerHTML = `${progress}
+    <h2 tabindex="-1">Question ${state.index + 1} of ${questions.length}</h2>
+    <div class="given">${given}</div>
+    <ul class="work" aria-label="Checked work"></ul>
+    ${step ? `<form class="step" novalidate>
+      <h3 tabindex="-1">${state.history.length + 1}. ${step.title}</h3>
+      <p>${step.prompt}</p>
+      ${step.markup}
+      <div class="actions"><button type="submit">Check step</button>
+      <span class="feedback" id="feedback" role="status"></span></div>
+    </form>` : `<div class="step"><h3 tabindex="-1">Question correct</h3>
+      <button type="button" id="next">${state.index === questions.length - 1 ? "Continue to submission" : "Next question"}</button></div>`}`;
+  const work = activity.querySelector(".work");
+  state.history.forEach((values, index) => {
+    const item = document.createElement("li");
+    item.textContent = steps[index].summary(values);
+    work.append(item);
+  });
+
+  if (step) {
+    const form = activity.querySelector("form");
+    const inputs = [...form.querySelectorAll("input")];
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const values = inputs.map(input => input.value.trim());
+      const results = step.check(values);
+      if (results.every(Boolean)) {
+        state.history.push(values);
+        save();
+        render(true);
+        return;
+      }
+      inputs.forEach((input, index) => input.setAttribute("aria-invalid", String(!results[index])));
+      document.getElementById("feedback").textContent = values.some(value => !value)
+        ? "Fill in each box before checking. " + step.hint
+        : "Try again. " + step.hint;
+      inputs[results.indexOf(false)].focus();
+    });
+  } else {
+    document.getElementById("next").addEventListener("click", () => {
+      state.index += 1;
+      state.history = [];
+      save();
+      render(true);
+    });
+  }
+  if (moveFocus) activity.querySelector(state.history.length ? "h3" : "h2").focus();
+}
+
+render();
+</script>
+</body>
+</html>
